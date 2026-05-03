@@ -3,11 +3,11 @@ function RenderModal() {
     const [quality, setQuality] = React.useState('High');
     const [rendering, setRendering] = React.useState(false);
     const [progress, setProgress] = React.useState(0);
-    const [renderFrames, setRenderFrames] = React.useState(fps * 10);
+    const [renderFrames, setRenderFrames] = React.useState(fps * 120);
 
     React.useEffect(() => {
         if (renderModalOpen) {
-            setRenderFrames(fps * 10);
+            setRenderFrames(fps * 120);
         }
     }, [renderModalOpen, fps]);
 
@@ -24,13 +24,19 @@ function RenderModal() {
         setIsPlaying(false);
 
         try {
-            // First, render a frame to get canvas dimensions
-            const canvas = window.__MUZAM_RENDER_FRAME__(0, quality);
-            const width = canvas.width;
-            const height = canvas.height;
-            // MP4 requires dimensions to be even numbers
-            const encWidth = Math.floor(width / 2) * 2;
-            const encHeight = Math.floor(height / 2) * 2;
+            const viewportEl = document.querySelector('[data-name="Viewport"]');
+            const aspect = viewportEl ? (viewportEl.clientWidth / viewportEl.clientHeight) : 16/9;
+            
+            let targetHeight = 720;
+            if (quality === 'Low') targetHeight = 360;
+            else if (quality === 'Medium') targetHeight = 480;
+            else if (quality === 'High') targetHeight = fps >= 60 ? 1080 : 720;
+
+            const encHeight = Math.floor(targetHeight / 2) * 2;
+            const encWidth = Math.floor((targetHeight * aspect) / 2) * 2;
+
+            // Prepare WebGL context sizing explicitly without toggling it per-frame
+            window.__MUZAM_SET_RENDER_MODE__(true, encWidth, encHeight, quality);
 
             // Use an intermediate canvas to guarantee exact dimensions matching the encoder
             const tempCanvas = document.createElement('canvas');
@@ -38,9 +44,10 @@ function RenderModal() {
             tempCanvas.height = encHeight;
             const tempCtx = tempCanvas.getContext('2d', { willReadFrequently: true });
 
-            let bitrate = 10000000; // 10 Mbps default
-            if (quality === 'Low') bitrate = 4000000;
-            if (quality === 'High') bitrate = 25000000; // 25 Mbps for ultra crisp renders
+            let bitrate = 8000000; 
+            if (quality === 'Low') bitrate = 2000000; // 2 Mbps for 360p
+            else if (quality === 'Medium') bitrate = 4000000; // 4 Mbps for 480p
+            else if (quality === 'High') bitrate = fps >= 60 ? 12000000 : 8000000; // 12Mbps for 1080p, 8Mbps for 720p
 
             const muxer = new Mp4Muxer.Muxer({
                 target: new Mp4Muxer.ArrayBufferTarget(),
@@ -56,12 +63,14 @@ function RenderModal() {
                 output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
                 error: e => {
                     console.error("VideoEncoder error:", e);
+                    if (window.__MUZAM_SET_RENDER_MODE__) window.__MUZAM_SET_RENDER_MODE__(false);
                     setRendering(false);
                 }
             });
 
+            // Use High Profile Level 5.2 to support higher resolutions (up to 4K)
             encoder.configure({
-                codec: 'avc1.42E01F',
+                codec: 'avc1.640034', 
                 width: encWidth,
                 height: encHeight,
                 bitrate: bitrate,
@@ -86,10 +95,12 @@ function RenderModal() {
                 }
 
                 // Force render the specific frame synchronously
-                const frameCanvas = window.__MUZAM_RENDER_FRAME__(i, quality);
+                const frameCanvas = window.__MUZAM_RENDER_FRAME__(i);
                 
                 // Draw to our perfectly-sized temporary canvas to avoid dimension mismatch errors
-                tempCtx.drawImage(frameCanvas, 0, 0, encWidth, encHeight);
+                if (frameCanvas) {
+                    tempCtx.drawImage(frameCanvas, 0, 0, encWidth, encHeight);
+                }
                 
                 // Create VideoFrame from temp canvas
                 const videoFrame = new VideoFrame(tempCanvas, { 
@@ -104,6 +115,7 @@ function RenderModal() {
 
             await encoder.flush();
             muxer.finalize();
+            window.__MUZAM_SET_RENDER_MODE__(false);
 
             const buffer = muxer.target.buffer;
             const blob = new Blob([buffer], { type: 'video/mp4' });
@@ -124,6 +136,7 @@ function RenderModal() {
             }, 100);
 
         } catch (error) {
+            if (window.__MUZAM_SET_RENDER_MODE__) window.__MUZAM_SET_RENDER_MODE__(false);
             console.error("Rendering failed:", error);
             setRendering(false);
             alert("Rendering failed. See console for details.");
@@ -161,15 +174,15 @@ function RenderModal() {
                         <input 
                             type="number" 
                             min="1" 
-                            max={fps * 10} 
+                            max={fps * 120} 
                             value={renderFrames} 
-                            onChange={(e) => setRenderFrames(Math.max(1, Math.min(fps * 10, parseInt(e.target.value) || 1)))}
+                            onChange={(e) => setRenderFrames(Math.max(1, Math.min(fps * 120, parseInt(e.target.value) || 1)))}
                             disabled={rendering} 
                             className="w-full bg-dark-900 border border-dark-600 rounded px-3 py-2 text-sm text-white focus:border-primary outline-none" 
                         />
                     </div>
                 </div>
-                <span className="text-[10px] text-gray-500 mt-1 block">Max frames: {fps * 10} ({10} seconds).</span>
+                <span className="text-[10px] text-gray-500 mt-1 block">Max frames: {fps * 120} ({120} seconds).</span>
                 <div>
                     <label className="text-sm text-gray-400 block mb-1 mt-2">Quality</label>
                         <select value={quality} onChange={e => setQuality(e.target.value)} disabled={rendering} className="w-full bg-dark-900 border border-dark-600 rounded px-3 py-2 text-sm text-white focus:border-primary outline-none">

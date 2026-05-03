@@ -1,6 +1,7 @@
 function TopBar() {
-    const { isPlaying, setIsPlaying, addObject, setRenderModalOpen, undo, redo, historyIndex, history, fps, setFps, uiScale, setUiScale } = React.useContext(SceneContext);
+    const { objects, setObjects, saveHistory, isPlaying, setIsPlaying, addObject, setRenderModalOpen, undo, redo, historyIndex, history, fps, setFps, uiScale, setUiScale } = React.useContext(SceneContext);
     const fileInputRef = React.useRef(null);
+    const projectInputRef = React.useRef(null);
 
     const handleImport = (e) => {
         const file = e.target.files[0];
@@ -8,6 +9,50 @@ function TopBar() {
         const url = URL.createObjectURL(file);
         addObject('Model', { modelUrl: url, name: file.name });
         e.target.value = null; // reset
+    };
+
+    const handleSaveProject = () => {
+        const projectData = {
+            version: "1.0",
+            fps,
+            objects
+        };
+        const blob = new Blob([JSON.stringify(projectData)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'muzam_project.json';
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const handleOpenProject = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            try {
+                const data = JSON.parse(ev.target.result);
+                if (data.objects) {
+                    setObjects(data.objects);
+                    saveHistory(data.objects);
+                }
+                if (data.fps) {
+                    setFps(data.fps);
+                }
+            } catch (err) {
+                alert("Invalid project file.");
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = null;
+    };
+
+    const handleNewProject = () => {
+        if(window.confirm("Are you sure you want to start a new project? Unsaved changes will be lost.")) {
+            setObjects([]);
+            saveHistory([]);
+        }
     };
 
     return (
@@ -19,9 +64,11 @@ function TopBar() {
                 </div>
                 <div className="h-6 w-px bg-dark-600 mx-1 lg:mx-2"></div>
                 <div className="flex items-center gap-1">
-                    <button className="btn-toolbar" title="New Project"><div className="icon-file"></div></button>
-                    <button className="btn-toolbar" title="Save Project"><div className="icon-save"></div></button>
-                    <button className="btn-toolbar" title="Import Model" onClick={() => fileInputRef.current?.click()}><div className="icon-folder-open"></div></button>
+                    <button className="btn-toolbar" title="New Project" onClick={handleNewProject}><div className="icon-file"></div></button>
+                    <button className="btn-toolbar" title="Open Project" onClick={() => projectInputRef.current?.click()}><div className="icon-folder"></div></button>
+                    <input type="file" ref={projectInputRef} onChange={handleOpenProject} accept=".json" className="hidden" />
+                    <button className="btn-toolbar" title="Save Project" onClick={handleSaveProject}><div className="icon-save"></div></button>
+                    <button className="btn-toolbar" title="Import Model" onClick={() => fileInputRef.current?.click()}><div className="icon-box"></div></button>
                     <input type="file" ref={fileInputRef} onChange={handleImport} accept=".glb,.gltf" className="hidden" />
                 </div>
                 <div className="h-6 w-px bg-dark-600 mx-2"></div>

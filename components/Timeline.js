@@ -2,9 +2,9 @@ function Timeline() {
     const { frame, setFrame, isPlaying, setIsPlaying, objects, selectedId, updateObject, fps, activeMobilePanel } = React.useContext(SceneContext);
     const timelineRef = React.useRef(null);
     const scrollContainerRef = React.useRef(null);
-    const [zoom, setZoom] = React.useState(1);
+    const [zoom, setZoom] = React.useState(10);
     
-    const totalFrames = fps * 10; // 10 seconds total length for now
+    const totalFrames = fps * 120; // 120 seconds total length
     
     // Auto play
     React.useEffect(() => {
@@ -75,7 +75,24 @@ function Timeline() {
         newKeyframes[frame] = {
             position: [...obj.position],
             rotation: [...obj.rotation],
-            scale: [...obj.scale]
+            scale: [...obj.scale],
+            color: obj.color,
+            opacity: obj.opacity !== undefined ? obj.opacity : 1,
+            roughness: obj.roughness !== undefined ? obj.roughness : 0.5,
+            metalness: obj.metalness !== undefined ? obj.metalness : 0.1,
+            intensity: obj.intensity,
+            distance: obj.distance,
+            sunSize: obj.sunSize,
+            particleColor: obj.particleColor,
+            particleOpacity: obj.particleOpacity,
+            particleCount: obj.particleCount,
+            particleSpeed: obj.particleSpeed,
+            particleSize: obj.particleSize,
+            particleSpread: obj.particleSpread,
+            particleLength: obj.particleLength,
+            fontSize: obj.fontSize,
+            depth: obj.depth,
+            volume: obj.volume
         };
         updateObject(selectedId, { keyframes: newKeyframes });
     };
@@ -135,9 +152,8 @@ function Timeline() {
                 >
                     {/* Timeline Ruler */}
                     <div className="h-8 border-b border-dark-700 pointer-events-none relative bg-dark-800/50">
-                        {Array.from({ length: 11 }).map((_, i) => { // 10 seconds + 0
+                        {Array.from({ length: 121 }).map((_, i) => { // 120 seconds + 0
                             const currentFrame = i * fps;
-                            const isSecond = true; // Every mark is exactly one second now
                             return (
                                 <div 
                                     key={i} 

@@ -36,15 +36,15 @@ function SplashScreen({ onComplete }) {
             data-file="components/SplashScreen.js"
         >
             {/* Ambient Background Effects */}
-            <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+            <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none" style={{ perspective: '1000px' }}>
                 <div className="absolute top-1/4 left-1/4 w-[30rem] h-[30rem] bg-primary/20 rounded-full mix-blend-screen filter blur-[120px] animate-pulse-glow"></div>
                 <div className="absolute bottom-1/4 right-1/4 w-[40rem] h-[40rem] bg-indigo-600/10 rounded-full mix-blend-screen filter blur-[150px] animate-pulse-glow" style={{ animationDelay: '2.5s' }}></div>
                 
-                {/* Floating 3D-like glass shapes */}
-                <div className="absolute top-[20%] right-[25%] w-20 h-20 border border-primary/20 rounded-2xl rotate-12 animate-float-medium backdrop-blur-md bg-white/5 shadow-2xl"></div>
-                <div className="absolute bottom-[30%] left-[20%] w-32 h-32 border border-indigo-500/20 rounded-full animate-float-slow backdrop-blur-md bg-white/5 shadow-2xl"></div>
-                <div className="absolute top-[60%] left-[30%] w-16 h-16 bg-gradient-to-br from-primary/10 to-transparent border border-white/5 rounded-xl -rotate-12 animate-float-fast backdrop-blur-sm"></div>
-                <div className="absolute top-[30%] left-[60%] w-12 h-12 bg-indigo-500/10 border border-white/5 rounded-full animate-float-medium backdrop-blur-sm" style={{ animationDelay: '1s' }}></div>
+                {/* Floating 3D-like perspective shapes */}
+                <div className="absolute top-[20%] right-[20%] w-24 h-24 border-2 border-primary/30 rounded-lg animate-float-medium backdrop-blur-sm bg-gradient-to-br from-white/10 to-transparent" style={{ transformStyle: 'preserve-3d', transform: 'rotateX(45deg) rotateY(45deg)' }}></div>
+                <div className="absolute bottom-[20%] left-[15%] w-32 h-32 border border-indigo-500/30 rounded-full animate-float-slow backdrop-blur-md bg-white/5" style={{ transformStyle: 'preserve-3d', transform: 'rotateX(-30deg) rotateY(20deg)' }}></div>
+                <div className="absolute top-[50%] left-[25%] w-16 h-16 bg-gradient-to-br from-primary/20 to-transparent border border-white/10 rounded-xl animate-float-fast backdrop-blur-sm" style={{ transformStyle: 'preserve-3d', transform: 'rotateX(60deg) rotateZ(45deg)' }}></div>
+                <div className="absolute top-[30%] left-[65%] w-12 h-12 bg-indigo-500/20 border border-white/10 rounded-full animate-float-medium backdrop-blur-sm" style={{ animationDelay: '1s', transformStyle: 'preserve-3d', transform: 'rotateY(60deg)' }}></div>
             </div>
 
             {/* Main Content */}
@@ -71,15 +71,21 @@ function SplashScreen({ onComplete }) {
                         </div>
                         <div className="h-px w-full bg-gradient-to-r from-transparent via-dark-600 to-transparent my-4"></div>
                         <p className="text-sm text-gray-400 mb-4">
-                            A powerful 3D animation and scene creation tool
+                            A lightweight, powerful 3D animation & rendering engine directly in your browser.
                         </p>
-                        <div className="flex justify-center items-center gap-3">
+                        <div className="flex justify-center items-center gap-3 mb-4">
                             <span className="px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold rounded-full flex items-center gap-1.5">
-                                <div className="icon-circle-check"></div> 100% Free
+                                <div className="icon-zap"></div> Super Smooth HD
                             </span>
                             <span className="px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold rounded-full flex items-center gap-1.5">
-                                <div className="icon-ban"></div> No Ads
+                                <div className="icon-cpu"></div> Optimized
                             </span>
+                        </div>
+                        <div className="bg-yellow-500/10 border border-yellow-500/20 rounded p-2.5 flex items-start gap-2 text-left">
+                            <div className="icon-monitor text-yellow-500 shrink-0 mt-0.5"></div>
+                            <p className="text-xs text-yellow-400/90 leading-tight">
+                                <strong>Desktop & Tablet Recommended:</strong> For the best experience and performance, please use a larger screen. Mobile devices may have limited functionality.
+                            </p>
                         </div>
                     </div>
                 </div>

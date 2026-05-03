@@ -32,9 +32,9 @@ function AppContent() {
   return (
     <div className="h-[100dvh] w-[100dvw] flex flex-col overflow-hidden" data-name="App" data-file="app.js" style={{ zoom: uiScale }}>
       <TopBar />
-      <div className="flex-1 relative overflow-hidden flex flex-row">
-        <Viewport />
+      <div className="flex-1 relative overflow-hidden flex flex-row w-full h-full">
         <LeftPanel />
+        <Viewport />
         <RightPanel />
       </div>
       <Timeline />

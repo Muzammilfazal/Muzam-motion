@@ -6,6 +6,7 @@ function SceneProvider({ children }) {
     const [historyIndex, setHistoryIndex] = React.useState(0);
     
     const [selectedId, setSelectedId] = React.useState(null);
+    const [selectedIds, setSelectedIds] = React.useState([]);
     const [frame, setFrame] = React.useState(0);
     const [isPlaying, setIsPlaying] = React.useState(false);
     const [transformMode, setTransformMode] = React.useState('translate');
@@ -15,6 +16,8 @@ function SceneProvider({ children }) {
     const [fps, setFps] = React.useState(30);
     const [uiScale, setUiScale] = React.useState(1);
     const [activeMobilePanel, setActiveMobilePanel] = React.useState('viewport');
+    const [gravity, setGravity] = React.useState(-9.82);
+    const [symmetryMode, setSymmetryMode] = React.useState(true);
 
     const saveHistory = (newObjects) => {
         const newHistory = history.slice(0, historyIndex + 1);
@@ -65,6 +68,23 @@ function SceneProvider({ children }) {
                 volume: 1.0,
                 name: extraData.name || 'Audio Track'
             };
+        } else if (type === 'Group') {
+            defaultExtras = {
+                name: extraData.name || 'Group',
+                childrenIds: extraData.childrenIds || []
+            };
+        } else if (type === 'Particles') {
+            defaultExtras = {
+                particleType: 'fire', // fire, smoke, rain, sparks
+                particleCount: 100,
+                particleSize: 1,
+                particleSpeed: 1,
+                particleSpread: 1,
+                particleSync: false,
+                particleColor: '#ffaa00',
+                particleOpacity: 1,
+                particleLength: 1
+            };
         }
 
         const newObj = {
@@ -84,6 +104,8 @@ function SceneProvider({ children }) {
         setObjects(newObjects);
         saveHistory(newObjects);
         setSelectedId(newObj.id);
+        setSelectedIds([newObj.id]);
+        return newObj; // return so caller can use its ID
     };
 
     const updateObject = (id, updates, skipHistory = false) => {
@@ -94,11 +116,54 @@ function SceneProvider({ children }) {
         }
     };
 
+    const updateMultipleObjects = (updatesArray, skipHistory = false) => {
+        if (updatesArray.length === 0) {
+            if (!skipHistory) saveHistory(objects);
+            return;
+        }
+        
+        const updatesMap = {};
+        updatesArray.forEach(u => updatesMap[u.id] = u.updates);
+        
+        const newObjects = objects.map(obj => {
+            if (updatesMap[obj.id]) {
+                return { ...obj, ...updatesMap[obj.id] };
+            }
+            return obj;
+        });
+        setObjects(newObjects);
+        if (!skipHistory) {
+            saveHistory(newObjects);
+        }
+    };
+
     const deleteObject = (id) => {
-        const newObjects = objects.filter(obj => obj.id !== id);
+        const idsToDelete = new Set([id]);
+        let added;
+        do {
+            added = false;
+            objects.forEach(obj => {
+                if (obj.parentId && idsToDelete.has(obj.parentId) && !idsToDelete.has(obj.id)) {
+                    idsToDelete.add(obj.id);
+                    added = true;
+                }
+            });
+        } while (added);
+
+        const newObjects = objects.filter(obj => !idsToDelete.has(obj.id));
         setObjects(newObjects);
         saveHistory(newObjects);
-        if (selectedId === id) setSelectedId(null);
+        
+        if (selectedId && idsToDelete.has(selectedId)) {
+            setSelectedId(null);
+            setSelectedIds([]);
+        } else if (selectedIds.some(sid => idsToDelete.has(sid))) {
+            const newSelectedIds = selectedIds.filter(sid => !idsToDelete.has(sid));
+            setSelectedIds(newSelectedIds);
+            if (!newSelectedIds.includes(selectedId)) {
+                setSelectedId(newSelectedIds.length > 0 ? newSelectedIds[0] : null);
+            }
+        }
     };
 
     return (
@@ -106,6 +171,7 @@ function SceneProvider({ children }) {
             objects, setObjects, saveHistory,
             history, historyIndex, undo, redo,
             selectedId, setSelectedId,
+            selectedIds, setSelectedIds,
             frame, setFrame,
             isPlaying, setIsPlaying,
             transformMode, setTransformMode,
@@ -115,7 +181,9 @@ function SceneProvider({ children }) {
             fps, setFps,
             uiScale, setUiScale,
             activeMobilePanel, setActiveMobilePanel,
-            addObject, updateObject, deleteObject
+            gravity, setGravity,
+            symmetryMode, setSymmetryMode,
+            addObject, updateObject, updateMultipleObjects, deleteObject
         }}>
             {children}
         </SceneContext.Provider>

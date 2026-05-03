@@ -3,10 +3,10 @@
 Muzam 3D is a modern web-based 3D animation and modeling application running entirely in the browser.
 
 ## Features
-- **Glassmorphism UI**: Floating translucent panels over a full-screen viewport.
+- **Docked UI Layout**: Clean side-panel traditional editor docking.
 - Three.js powered realtime rendering
 - Basic primitives support (Cube, Sphere, Plane, Cylinder)
-- Basic hierarchy and selection state management
+- Recursive hierarchy and selection state management
 - Keyframe Animation & Rendering support
 
 ## Architecture
